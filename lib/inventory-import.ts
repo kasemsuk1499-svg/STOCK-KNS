@@ -1,4 +1,4 @@
-import {isPending, proFromBatch, type PalletDetail, type StockInput, type StockType} from './stock-types';
+import {isPending, proFromItem, type PalletDetail, type StockInput, type StockType} from './stock-types';
 export const HEADERS = ['Item Number','Location','Qty','UOM','Inventory Status','Batch','Receipt Date'] as const;
 const norm = (v: unknown) => String(v ?? '').trim();
 const lower = (v: unknown) => norm(v).toLowerCase();
@@ -25,7 +25,7 @@ export function parseInventory(sheet: unknown[][]): ImportResult {
   const product=norm(item),sourceLocation=norm(loc),batchText=norm(batch),unit=norm(uom),inventoryStatus=norm(status),type=identify(unit);
   const qty=typeof rawQty==='number'?rawQty: norm(rawQty)===''?NaN:Number(norm(rawQty).replace(/,/g,''));
   try{if(!product||!sourceLocation||!batchText||!unit||!inventoryStatus||[product,sourceLocation,batchText,unit,inventoryStatus].some(x=>x.length>150)||!type||!Number.isSafeInteger(qty)||qty<0||qty>100000000)throw Error('ข้อมูล Item/Location/Batch/Qty/UOM/Status ไม่ถูกต้องหรือไม่รองรับ');
-   const row:StockInput={location:isPending(sourceLocation)?'Pending':sourceLocation,sourceLocation,product,batch:batchText,pro:proFromBatch(batchText),type,bags:type==='pallet'?0:qty,pallets:0,uom:unit,inventoryStatus,receiptDate:receiptDate(rawDate),palletDetails:[]};
+   const row:StockInput={location:isPending(sourceLocation)?'Pending':sourceLocation,sourceLocation,product,batch:batchText,pro:proFromItem(batchText,product),type,bags:type==='pallet'?0:qty,pallets:0,uom:unit,inventoryStatus,receiptDate:receiptDate(rawDate),palletDetails:[]};
    if(type==='pallet'){result.palletRows++;result.palletQty+=qty;pallets.push({row,qty});}else{result.productRows++;result.productQty+=qty;const k=key(row.location,row.product,row.batch,row.uom,row.inventoryStatus,row.receiptDate);const prev=products.get(k);if(prev)prev.bags+=qty;else products.set(k,row);}
   }catch(e){result.errors.push(`แถว ${i+1}: ${e instanceof Error?e.message:'ข้อมูลไม่ถูกต้อง'}`);}
  }

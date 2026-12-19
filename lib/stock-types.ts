@@ -7,6 +7,8 @@ export const typeLabel = (type: string) => type === 'jumbo' ? 'จัมโบ�
 export const proLabel = (pro: number) => pro ? `โปร ${pro}` : 'ยังไม่ระบุโปร';
 export const isPending = (location: string) => /pending|เพนดิ้ง/i.test(location);
 
-// PA anywhere in the batch denotes PRO 2; other inventory batches default to PRO 1.
+// PA in Batch OR PTR in Item Number denotes PRO 2; otherwise default to PRO 1.
 export const hasPA = (batch: string) => batch.toUpperCase().includes("PA");
-export const proFromBatch = (batch: string): 1 | 2 => hasPA(batch) ? 2 : 1;
+export const hasPTR = (item: string) => item.toUpperCase().includes("PTR");
+export const isPro2 = (batch: string, item: string) => hasPA(batch) || hasPTR(item);
+export const proFromItem = (batch: string, item: string): 1 | 2 => isPro2(batch, item) ? 2 : 1;
