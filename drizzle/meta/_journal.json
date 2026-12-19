@@ -8,6 +8,13 @@
       "when": 1797510268000,
       "tag": "0000_orange_cannonball",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797656205308,
+      "tag": "0001_spicy_smiling_tiger",
+      "breakpoints": true
     }
   ]
 }
