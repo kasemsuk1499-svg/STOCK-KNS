@@ -1,6 +1,7 @@
 // All stock updates for a close live in a single D1 transaction. The first statement
 // claims the session only if checked locations/revisions and the original stock still match.
 export const CLOSE_GUARD=`UPDATE count_sessions SET status='closed',closed_at=?,close_token=? WHERE id=? AND status='open'
+ AND NOT EXISTS (SELECT 1 FROM count_locations l WHERE l.session_id=count_sessions.id AND l.state='draft' AND json_array_length(l.moves)>0)
  AND (SELECT COUNT(*) FROM count_locations l WHERE l.session_id=count_sessions.id AND l.state='checked')=json_array_length(?)
  AND NOT EXISTS (SELECT 1 FROM count_locations l WHERE l.session_id=count_sessions.id AND l.state='checked' AND NOT EXISTS (SELECT 1 FROM json_each(?) v WHERE json_extract(v.value,'$.id')=l.id AND json_extract(v.value,'$.revision')=l.revision))
  AND NOT EXISTS (SELECT 1 FROM count_locations l WHERE l.session_id=count_sessions.id AND l.state='checked' AND (
