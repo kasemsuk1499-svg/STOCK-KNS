@@ -22,7 +22,7 @@ import type { CountMove } from '@/lib/count-moves';
 import type { StockRecord } from '@/lib/stock-types';
 import { uniqueIndex, index } from 'drizzle-orm/sqlite-core';
 export const countSessions = sqliteTable('count_sessions', {
-  id: text('id').primaryKey(), counter: text('counter').notNull(), status: text('status').notNull().default('open'),
+  id: text('id').primaryKey(), pro: integer('pro').notNull().default(0), counter: text('counter').notNull(), status: text('status').notNull().default('open'),
   createdAt: text('created_at').notNull(), closedAt: text('closed_at'), note: text('note').notNull().default(''), closeToken: text('close_token'),
 });
 export const countLocations = sqliteTable('count_locations', {

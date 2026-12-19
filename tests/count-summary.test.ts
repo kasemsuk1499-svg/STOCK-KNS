@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {countProductSummary,wholeLocationRows} from '../lib/count-summary';
+import {sumStock,matchesCountPro} from '../lib/count-types';
+import {type StockRecord} from '../lib/stock-types';
+import {type CountMove,projectedLines} from '../lib/count-moves';
+const base:StockRecord={id:'a1',location:'Location 1A-03',product:'Flour A',batch:'B1',pro:1,type:'jumbo',bags:10,pallets:5,uom:'JB-850 Kgs',inventoryStatus:'Available',receiptDate:'2026-01-01',sourceLocation:null,updated:'one',palletDetails:[]};
+const p1a2:StockRecord={...base,id:'a2',bags:2,pallets:1,receiptDate:'2026-02-01'},p1b:StockRecord={...base,id:'b1',batch:'B2',type:'paper',uom:'PP-25 Kgs',bags:40,pallets:1},p2:StockRecord={...base,id:'p2',pro:2,bags:1,pallets:1},damage:StockRecord={...base,id:'d1',inventoryStatus:'Damage',bags:3,pallets:2};
+const other:StockRecord={...base,id:'other',product:'Flour B',batch:'B1',type:'paper',bags:100,pallets:2};const pallet:StockRecord={...base,id:'pallet',product:'Plastic Pallet',batch:'B1',type:'pallet',bags:0,pallets:11};
+const rows=[base,p1a2,p1b,p2,damage,other,pallet];const scoped=rows.filter(r=>matchesCountPro(1,r.pro)&&r.inventoryStatus!=='Damage');
+const sum=countProductSummary(scoped);const flour=sum.find(x=>x.product==='Flour A')!;assert.equal(flour.batches.length,2);assert.deepEqual(flour.batches.find(b=>b.batch==='B1'),{batch:'B1',bags:12,pallets:6,kg:10200});assert.deepEqual(flour.batches.find(b=>b.batch==='B2'),{batch:'B2',bags:40,pallets:1,kg:1000});assert.equal(flour.kg,11200);assert.equal(flour.bags,52);assert.equal(flour.pallets,7);assert.equal(sum.find(x=>x.product==='Plastic Pallet')!.kg,0);assert.equal(sum.find(x=>x.product==='Plastic Pallet')!.pallets,11);
+assert.deepEqual(sumStock(wholeLocationRows(base.location,'normal',1,scoped,rows,[])),sumStock(rows));
+const move:CountMove={id:'out',source:base,to:'Location 1B-01',bags:4,pallets:2,detailQty:[]};const projected=projectedLines({location:base.location,scope:'normal',expected:scoped},[move]).map(l=>l.actual);const whole=sumStock(wholeLocationRows(base.location,'normal',1,projected,rows,[move]));assert.deepEqual(whole,{bags:sumStock(rows).bags-4,pallets:sumStock(rows).pallets-2,kg:sumStock(rows).kg-3400});assert.equal(countProductSummary(projected).find(x=>x.product==='Flour A')!.kg,7800);console.log('PASS: sums by exact product and Batch across receipt dates, package-specific weight, pallet-only totals, scoped and whole-location totals after transfers.');

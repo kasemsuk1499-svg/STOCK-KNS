@@ -1,0 +1,1 @@
+ALTER TABLE `count_sessions` ADD `pro` integer DEFAULT 0 NOT NULL;
