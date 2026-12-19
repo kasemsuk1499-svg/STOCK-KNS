@@ -1,0 +1,1 @@
+ALTER TABLE `count_locations` ADD `moves` text DEFAULT '[]' NOT NULL;

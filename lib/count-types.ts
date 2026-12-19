@@ -5,7 +5,8 @@ export type CountGroup='A'|'B'|'C'|'D'|'Pending'|'Damage';
 export const COUNT_GROUPS:CountGroup[]=['A','B','C','D','Pending','Damage'];
 export const isDamage=(status:string)=>status.trim().toLowerCase()==='damage';
 export function locationGroup(location:string,scope:CountScope):CountGroup|null {if(scope==='damage')return 'Damage';if(/pending|เพนดิ้ง/i.test(location))return 'Pending';const m=location.match(/(?:^|\s)\d*([ABCD])(?:[-\s]|\d|$)/i);return m?m[1].toUpperCase() as CountGroup:null;}
-export type CountLocation={id:string;sessionId:string;location:string;scope:CountScope;expected:StockRecord[];actual:CountLine[];state:'draft'|'checked';revision:number;note:string;updatedAt:string;checkedAt:string|null};
+import type { CountMove } from "./count-moves";
+export type CountLocation={moves?:CountMove[];id:string;sessionId:string;location:string;scope:CountScope;expected:StockRecord[];actual:CountLine[];state:'draft'|'checked';revision:number;note:string;updatedAt:string;checkedAt:string|null};
 export type CountSession={id:string;counter:string;status:'open'|'closed';createdAt:string;closedAt:string|null;note:string};
 export type CountSummary=CountSession&{locations:number;checked:number};
 export type LatestCount={location:string;scope:CountScope;counter:string;closedAt:string;sessionId:string;changed:number};

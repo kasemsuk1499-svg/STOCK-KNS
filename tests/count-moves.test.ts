@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {buildMovePlan,projectedLines,matchesProjection,canonicalMoveLocation,availableForMove,type CountMove} from '../lib/count-moves';
+import {type StockRecord} from '../lib/stock-types';
+const base:StockRecord={id:'one',location:'Location 1A-03',product:'QA',batch:'QA-BATCH',pro:1,type:'jumbo',bags:20,pallets:10,uom:'JB-850 Kgs',inventoryStatus:'Available',receiptDate:'2026-01-01',sourceLocation:'Location 1A-03',updated:'v1',palletDetails:[{item:'Plastic',qty:6,status:'Available',receiptDate:'2026-01-01',sourceLocation:'Location 1A-03'},{item:'Wooden',qty:4,status:'Available',receiptDate:null,sourceLocation:'Location 1A-03'}]};
+const a:CountMove={id:'a',source:base,to:'Location 1B-01',bags:7,pallets:4,detailQty:[3,1]},b:CountMove={id:'b',source:base,to:'Pending',bags:13,pallets:6,detailQty:[3,3]};
+const plan=buildMovePlan([a,b]);assert.equal(plan.sources[0].bags,0);assert.equal(plan.sources[0].pallets,0);assert.equal(plan.inserts.reduce((sum,x)=>sum+x.bags,0),base.bags);assert.equal(plan.inserts.reduce((sum,x)=>sum+x.pallets,0),base.pallets);assert.equal(plan.inserts[0].palletDetails[0].qty+plan.inserts[1].palletDetails[0].qty,6);assert.equal(plan.inserts[0].batch,base.batch);assert.equal(plan.inserts[0].receiptDate,base.receiptDate);
+assert.deepEqual(availableForMove(base,[a]),{bags:13,pallets:6,details:[3,3]});
+assert.throws(()=>buildMovePlan([a,{...b,bags:14}]));assert.throws(()=>buildMovePlan([a,{...b,detailQty:[4,2]}]));assert.throws(()=>buildMovePlan([a,a]));assert.throws(()=>buildMovePlan([{...a,to:'1a-03'}]));assert.throws(()=>buildMovePlan([{...a,bags:-5}]));
+const from={location:base.location,scope:'normal' as const,expected:[base]},to={location:a.to,scope:'normal' as const,expected:[]};
+const incoming=projectedLines(to,[a]);const outgoing=projectedLines(from,[a]);assert.equal(incoming[0].actual.bags,7);assert.equal(outgoing[0].actual.bags,13);assert.equal(outgoing[0].actual.palletDetails[0].qty,3);assert.equal(incoming[0].expectedId,null);
+assert(!matchesProjection(projectedLines(from,[]),outgoing));assert(!matchesProjection([{...outgoing[0],actual:{...outgoing[0].actual,bags:99}}],outgoing));assert(matchesProjection(outgoing,outgoing));
+assert.equal(canonicalMoveLocation('1B-01',[base.location,a.to]),a.to);assert.equal(canonicalMoveLocation('1B-02',[base.location,a.to]),'Location 1B-02');
+console.log('PASS: partial transfers, exact pallet-type conservation, overdraw and duplicate rejection, counted source/destination projections, unauthorized quantity edit rejection.');
