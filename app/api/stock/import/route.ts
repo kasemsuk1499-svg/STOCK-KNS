@@ -1,5 +1,6 @@
 import {env} from 'cloudflare:workers';
 import {validateStock} from '@/lib/stock-validation';
+import {proFromBatch} from '@/lib/stock-types';
 export const dynamic='force-dynamic';
 const response=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const INSERT=`INSERT INTO stock (id,location,product,batch,pro,type,bags,pallets,updated,uom,inventory_status,receipt_date,pallet_details,source_location)
@@ -10,7 +11,7 @@ export async function POST(req:Request){
   const raw=await req.text();if(raw.length>8_000_000)return response({error:'ไฟล์มีรายการมากเกินไป'},413);const body=JSON.parse(raw) as {rows?:unknown[];confirm?:boolean};
   if(body.confirm!==true||!Array.isArray(body.rows)||!body.rows.length||body.rows.length>5000)return response({error:'กรุณายืนยันรายการนำเข้า 1–5,000 รายการ'},400);
   const data=body.rows.map(validateStock);if(data.some(x=>x===null))return response({error:'พบข้อมูลนำเข้าไม่ถูกต้อง ยังไม่ได้บันทึก'},400);
-  const updated=new Date().toISOString();const rows=data.map(d=>({id:'inv-'+crypto.randomUUID(),...d!,updated}));
+  const updated=new Date().toISOString();const rows=data.map(d=>({id:'inv-'+crypto.randomUUID(),...d!,pro:proFromBatch(d!.batch),updated}));
   const db=env.DB;if(!db)throw Error('Missing DB binding');
   // One bound JSON array per statement, so the imported data never becomes SQL syntax.
   // D1 batch is transactional: replace only previously imported IDs, never manual records.

@@ -1,4 +1,4 @@
-import {isPending, type PalletDetail, type StockInput, type StockType} from './stock-types';
+import {isPending, proFromBatch, type PalletDetail, type StockInput, type StockType} from './stock-types';
 export const HEADERS = ['Item Number','Location','Qty','UOM','Inventory Status','Batch','Receipt Date'] as const;
 const norm = (v: unknown) => String(v ?? '').trim();
 const lower = (v: unknown) => norm(v).toLowerCase();
@@ -13,7 +13,7 @@ export function receiptDate(value: unknown): string | null {
 }
 function identify(uom:string): StockType | null {const s=lower(uom); if(/^(pallets?|พาเลท|เลท)$/.test(s))return 'pallet';if(/850\s*(kgs?|กก\.?)/.test(s))return 'jumbo';if(/25\s*(kgs?|กก\.?)/.test(s))return 'paper';return null;}
 export type ImportResult = {rows: StockInput[]; sourceRows: number; productRows: number; palletRows: number; productQty: number; palletQty: number; pendingQty: number; pendingRows: number; reassignedQty: number; ambiguousQty: number; errors: string[]};
-export function parseInventory(sheet: unknown[][],pro=0): ImportResult {
+export function parseInventory(sheet: unknown[][]): ImportResult {
  const headerIndex=sheet.findIndex(r=>HEADERS.every(h=>r.some(v=>lower(v)===h.toLowerCase())));if(headerIndex<0)throw Error('ไม่พบหัวคอลัมน์ทั้ง 7 ช่องของ InventoryItem');
  const indexes=HEADERS.map(h=>sheet[headerIndex].findIndex(v=>lower(v)===h.toLowerCase()));
  const result:ImportResult={rows:[],sourceRows:0,productRows:0,palletRows:0,productQty:0,palletQty:0,pendingQty:0,pendingRows:0,reassignedQty:0,ambiguousQty:0,errors:[]};
@@ -25,7 +25,7 @@ export function parseInventory(sheet: unknown[][],pro=0): ImportResult {
   const product=norm(item),sourceLocation=norm(loc),batchText=norm(batch),unit=norm(uom),inventoryStatus=norm(status),type=identify(unit);
   const qty=typeof rawQty==='number'?rawQty: norm(rawQty)===''?NaN:Number(norm(rawQty).replace(/,/g,''));
   try{if(!product||!sourceLocation||!batchText||!unit||!inventoryStatus||[product,sourceLocation,batchText,unit,inventoryStatus].some(x=>x.length>150)||!type||!Number.isSafeInteger(qty)||qty<0||qty>100000000)throw Error('ข้อมูล Item/Location/Batch/Qty/UOM/Status ไม่ถูกต้องหรือไม่รองรับ');
-   const row:StockInput={location:isPending(sourceLocation)?'Pending':sourceLocation,sourceLocation,product,batch:batchText,pro,type,bags:type==='pallet'?0:qty,pallets:0,uom:unit,inventoryStatus,receiptDate:receiptDate(rawDate),palletDetails:[]};
+   const row:StockInput={location:isPending(sourceLocation)?'Pending':sourceLocation,sourceLocation,product,batch:batchText,pro:proFromBatch(batchText),type,bags:type==='pallet'?0:qty,pallets:0,uom:unit,inventoryStatus,receiptDate:receiptDate(rawDate),palletDetails:[]};
    if(type==='pallet'){result.palletRows++;result.palletQty+=qty;pallets.push({row,qty});}else{result.productRows++;result.productQty+=qty;const k=key(row.location,row.product,row.batch,row.uom,row.inventoryStatus,row.receiptDate);const prev=products.get(k);if(prev)prev.bags+=qty;else products.set(k,row);}
   }catch(e){result.errors.push(`แถว ${i+1}: ${e instanceof Error?e.message:'ข้อมูลไม่ถูกต้อง'}`);}
  }

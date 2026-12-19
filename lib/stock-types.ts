@@ -6,3 +6,7 @@ export const unitWeight = (type: string) => type === 'jumbo' ? 850 : type === 'p
 export const typeLabel = (type: string) => type === 'jumbo' ? 'จัมโบ้' : type === 'paper' ? 'เปเปอร์' : 'พาเลท';
 export const proLabel = (pro: number) => pro ? `โปร ${pro}` : 'ยังไม่ระบุโปร';
 export const isPending = (location: string) => /pending|เพนดิ้ง/i.test(location);
+
+// PA anywhere in the batch denotes PRO 2; other inventory batches default to PRO 1.
+export const hasPA = (batch: string) => batch.toUpperCase().includes("PA");
+export const proFromBatch = (batch: string): 1 | 2 => hasPA(batch) ? 2 : 1;
