@@ -16,3 +16,18 @@ export const stock = sqliteTable('stock', {
   palletDetails: text('pallet_details', {mode:'json'}).$type<PalletDetail[]>().notNull().default([]),
   sourceLocation: text('source_location'),
 });
+
+import type { CountLine } from '@/lib/count-types';
+import type { StockRecord } from '@/lib/stock-types';
+import { uniqueIndex, index } from 'drizzle-orm/sqlite-core';
+export const countSessions = sqliteTable('count_sessions', {
+  id: text('id').primaryKey(), counter: text('counter').notNull(), status: text('status').notNull().default('open'),
+  createdAt: text('created_at').notNull(), closedAt: text('closed_at'), note: text('note').notNull().default(''), closeToken: text('close_token'),
+});
+export const countLocations = sqliteTable('count_locations', {
+  id: text('id').primaryKey(), sessionId: text('session_id').notNull(), location: text('location').notNull(), scope: text('scope').notNull().default('normal'),
+  expected: text('expected',{mode:'json'}).$type<StockRecord[]>().notNull().default([]),
+  actual: text('actual',{mode:'json'}).$type<CountLine[]>().notNull().default([]),
+  state: text('state').notNull().default('draft'), revision: integer('revision').notNull().default(0),
+  note: text('note').notNull().default(''), updatedAt: text('updated_at').notNull(), checkedAt: text('checked_at'),
+},t=>[uniqueIndex('count_session_location_scope').on(t.sessionId,t.location,t.scope),index('count_location_state_idx').on(t.location,t.state)]);
