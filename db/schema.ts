@@ -33,3 +33,12 @@ export const countLocations = sqliteTable('count_locations', {
   state: text('state').notNull().default('draft'), revision: integer('revision').notNull().default(0),
   note: text('note').notNull().default(''), updatedAt: text('updated_at').notNull(), checkedAt: text('checked_at'),
 },t=>[uniqueIndex('count_session_location_scope').on(t.sessionId,t.location,t.scope),index('count_location_state_idx').on(t.location,t.state)]);
+
+// Each confirmed Inventory refresh retains both snapshots, outside active stock.
+export const inventoryImports = sqliteTable('inventory_imports', {
+ id:text('id').primaryKey(),createdAt:text('created_at').notNull(),fileName:text('file_name').notNull(),
+ summary:text('summary',{mode:'json'}).notNull(),archivedRounds:text('archived_rounds',{mode:'json'}).notNull(),
+});
+export const inventoryImportSnapshots = sqliteTable('inventory_import_snapshots', {
+ id:text('id').primaryKey(),importId:text('import_id').notNull(),side:text('side').notNull(),seq:integer('seq').notNull(),payload:text('payload',{mode:'json'}).notNull(),
+},t=>[index('inventory_snapshot_report_idx').on(t.importId,t.side,t.seq)]);

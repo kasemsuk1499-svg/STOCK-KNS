@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {reconcileInventory} from '../lib/inventory-reconcile';
+import {type StockInput} from '../lib/stock-types';
+const row=(product:string,batch:string,bags:number,location:string,type:'jumbo'|'paper'='jumbo',pallets=0):StockInput=>({product,batch,bags,location,type,pallets,pro:1,uom:type==='jumbo'?'JB-850 Kgs':'PP-25 Kgs',receiptDate:'2026-12-01',inventoryStatus:'Available',palletDetails:[]});
+const a=row('A','B1',12,'Location 1A-01','jumbo',5),b=row('A','B1',8,'Location 1B-01'),c=row('A','B2',4,'Location 1A-01','paper'),d=row('B','B1',10,'Location 1A-02','paper');
+const pa={...a,palletDetails:[{item:'Plastic',qty:5,status:'Available',receiptDate:null,sourceLocation:a.location}]};
+const move={...pa,location:'Location 1D-01',bags:17,pallets:3,palletDetails:[{item:'Plastic',qty:3,status:'Damage',receiptDate:null,sourceLocation:'Location 1D-01'}]};
+const pending:StockInput={...row('Wood','B1',0,'Pending'),type:'pallet',pallets:2,palletDetails:[{item:'Wooden',qty:2,status:'Available',receiptDate:null,sourceLocation:'Pending'}]};
+const diff=reconcileInventory([pa,b,c,d],[move,pending,{...d,location:'Location 1C-03',inventoryStatus:'Hold'},row('C','NEW',6,'Location 1B-01','paper')]);
+assert.equal(diff.summary.exportBags,7);assert.equal(diff.summary.exportKg,3*850+4*25);assert.equal(diff.summary.exportPallets,0);assert.equal(diff.summary.receivedBags,6);assert.equal(diff.summary.receivedKg,6*25);assert.equal(diff.summary.relocated,2);assert.equal(diff.summary.exportGroups,2);
+assert.equal(diff.changes.find(x=>x.item==='A'&&x.batch==='B1')?.out,3);assert.equal(diff.changes.find(x=>x.type==='pallet')?.before,5);assert.equal(diff.changes.find(x=>x.type==='pallet')?.after,5);
+assert.equal(reconcileInventory([a,b],[{...a,bags:20,location:'Location 1C-01'}]).summary.exportBags,0);
+assert.equal(reconcileInventory([pa],[{...pending,pallets:3,palletDetails:[{...pending.palletDetails[0],qty:3}]}]).summary.exportPallets,2);
+assert.equal(reconcileInventory([a,c],[c,a]).changes.length,0);
+assert.equal(reconcileInventory([a],[{...a,location:'1a-01'}]).changes.length,0);
+assert.equal(reconcileInventory([],[a]).summary.receivedBags,12);
+const sameBatchOtherType=reconcileInventory([a],[row('A','B1',12,'Location 1A-01','paper')]);assert.equal(sameBatchOtherType.summary.exportKg,12*850);assert.equal(sameBatchOtherType.summary.receivedKg,12*25);
+console.log('PASS: decreases classified as export by item/batch/package, complete disappearance, location/status moves without false shipments, pallet reassignment and type change, actual pallet loss, identical reimport, initial baseline.');
